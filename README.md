@@ -7,6 +7,8 @@ checker sends the question back for another search round (at most twice).
 
 Built for the Machine Learning course (WSB, 2026W), topic: Agentic Workflows. It costs nothing to run.
 
+![pipeline](docs/pipeline.png)
+
 ## How it works
 
 | Agent | What it does | LLM calls |
@@ -64,6 +66,21 @@ Command line, with the full trace saved for the app's "Saved examples" tab:
 ```bash
 python -m ra "How does QLoRA reduce memory use compared with LoRA?" --save examples/saved_runs/qlora.json
 ```
+
+### Evaluation, report and slides
+
+```bash
+python -m eval.run_eval --limit 3          # quick check first
+python -m eval.run_eval                    # all 30 questions, 6 systems (resumable, cached)
+python -m eval.run_eval --profile demo --systems full --limit 10   # Groq consistency check
+python -m eval.metrics                     # tables + charts in eval/results/dev/
+python -m docs.build_report --author "Your Name"   # docs/out/Report.docx
+python -m docs.build_slides --author "Your Name"   # docs/out/Slides.pptx
+```
+
+The full evaluation needs several hundred Gemini calls. If the free daily limit stops it, run the
+same command the next day and it continues where it stopped. `docs/DEFENCE_GUIDE.md` explains the
+code step by step.
 
 ### Tests
 

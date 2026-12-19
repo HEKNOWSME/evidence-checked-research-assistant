@@ -14,6 +14,8 @@ Rules:
 - Every claim must cite the passage ids it is based on.
 - Use only the passages. Do not add knowledge from memory.
 - If the passages do not answer part of the question, add a claim that says so, citing nothing.
+- If the question assumes something the passages contradict, add a claim stating what the
+  passages actually say, citing them.
 - At most 8 claims.
 Return only JSON:
 {"claims": [{"text": "...", "passage_ids": ["P1"]}]}"""
@@ -36,6 +38,8 @@ to the question, in Markdown, using ONLY the verified claims given to you.
 Cite sources with the bracket numbers given next to each claim, e.g. [1] or [1][3].
 If claims are marked "weak", phrase them cautiously ("suggests", "reports").
 If the evidence does not fully answer the question, say clearly what is missing.
+If the claims contradict an assumption in the question, say so plainly in the first sentence
+(for example "The premise is not supported: the paper reports ...").
 Do not write a reference list; it is added automatically."""
 
 BASELINE_SYSTEM = """You are a research assistant for machine learning and AI. Answer the question in

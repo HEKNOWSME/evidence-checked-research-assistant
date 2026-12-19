@@ -87,6 +87,9 @@ class FakeLLM:
             return AIMessage(content="LoRA trains low-rank adapters [1].")
         if role == "baseline":
             return AIMessage(content="LoRA is efficient [arXiv:2106.09685].")
+        if role == "judge":
+            return AIMessage(content='{"claims": [{"text": "LoRA trains adapters", "supported": true}, '
+                                     '{"text": "It is magic", "supported": false}], "flags_uncertainty": false}')
         return AIMessage(content="{}")
 
 

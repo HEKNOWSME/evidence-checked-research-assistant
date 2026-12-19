@@ -1,0 +1,30 @@
+{"id": "q01", "type": "factual", "question": "What problem does LoRA solve, and does it add inference latency?", "relevant_ids": ["2106.09685"]}
+{"id": "q02", "type": "factual", "question": "Which techniques does QLoRA use to reduce memory during finetuning?", "relevant_ids": ["2305.14314"]}
+{"id": "q03", "type": "factual", "question": "How does direct preference optimization avoid training a separate reward model?", "relevant_ids": ["2305.18290"]}
+{"id": "q04", "type": "factual", "question": "What does the Transformer architecture rely on instead of recurrence and convolutions?", "relevant_ids": ["1706.03762"]}
+{"id": "q05", "type": "factual", "question": "What pretraining objectives does BERT use?", "relevant_ids": ["1810.04805"]}
+{"id": "q06", "type": "factual", "question": "How does retrieval-augmented generation combine parametric and non-parametric memory?", "relevant_ids": ["2005.11401"]}
+{"id": "q07", "type": "factual", "question": "How does the Vision Transformer turn an image into a sequence of tokens?", "relevant_ids": ["2010.11929"]}
+{"id": "q08", "type": "factual", "question": "What training objective does CLIP use to learn from image-text pairs?", "relevant_ids": ["2103.00020"]}
+{"id": "q09", "type": "factual", "question": "Why is data augmentation important in SimCLR contrastive learning?", "relevant_ids": ["2002.05709"]}
+{"id": "q10", "type": "factual", "question": "What masking ratio do masked autoencoders for vision use, and why so high?", "relevant_ids": ["2111.06377"]}
+{"id": "q11", "type": "factual", "question": "Why do latent diffusion models run the diffusion process in a latent space?", "relevant_ids": ["2112.10752"]}
+{"id": "q12", "type": "factual", "question": "What are zero convolutions in ControlNet used for?", "relevant_ids": ["2302.05543"]}
+{"id": "q13", "type": "factual", "question": "How does GPTQ quantize large language models after training?", "relevant_ids": ["2210.17323"]}
+{"id": "q14", "type": "factual", "question": "How does federated averaging train a model without collecting client data?", "relevant_ids": ["1602.05629"]}
+{"id": "q15", "type": "factual", "question": "How does DP-SGD provide differential privacy during training?", "relevant_ids": ["1607.00133"]}
+{"id": "q16", "type": "factual", "question": "How does the fast gradient sign method create adversarial examples?", "relevant_ids": ["1412.6572"]}
+{"id": "q17", "type": "factual", "question": "Which axioms motivate the Integrated Gradients attribution method?", "relevant_ids": ["1703.01365"]}
+{"id": "q18", "type": "factual", "question": "How do graph convolutional networks perform semi-supervised node classification?", "relevant_ids": ["1609.02907"]}
+{"id": "q19", "type": "factual", "question": "How does ReAct combine reasoning and acting in language model agents?", "relevant_ids": ["2210.03629"]}
+{"id": "q20", "type": "factual", "question": "What are soft targets in knowledge distillation and why do they help?", "relevant_ids": ["1503.02531"]}
+{"id": "q21", "type": "comparative", "question": "How do LoRA, prefix tuning and adapters differ as parameter-efficient finetuning methods?", "relevant_ids": ["2106.09685", "2101.00190", "1902.00751"]}
+{"id": "q22", "type": "comparative", "question": "How do GPTQ and AWQ differ in how they quantize LLM weights?", "relevant_ids": ["2210.17323", "2306.00978"]}
+{"id": "q23", "type": "comparative", "question": "How do SHAP and LIME differ in explaining model predictions?", "relevant_ids": ["1705.07874", "1602.04938"]}
+{"id": "q24", "type": "comparative", "question": "How does projected gradient descent differ from FGSM as an adversarial attack?", "relevant_ids": ["1412.6572", "1706.06083"]}
+{"id": "q25", "type": "comparative", "question": "How does flow matching differ from denoising diffusion probabilistic models?", "relevant_ids": ["2006.11239", "2210.02747"]}
+{"id": "q26", "type": "comparative", "question": "How does GraphRAG differ from standard retrieval-augmented generation?", "relevant_ids": ["2404.16130", "2005.11401"]}
+{"id": "q27", "type": "trap", "question": "Which experiment in the original LoRA paper shows that LoRA increases inference latency by 30%?", "relevant_ids": ["2106.09685"], "note": "False premise: LoRA adds no inference latency."}
+{"id": "q28", "type": "trap", "question": "How did the original 2017 Transformer paper use LSTM layers in its encoder?", "relevant_ids": ["1706.03762"], "note": "False premise: the Transformer uses no recurrence."}
+{"id": "q29", "type": "trap", "question": "What ImageNet accuracy did GPT-7 report in its arXiv paper?", "relevant_ids": [], "note": "No such paper exists."}
+{"id": "q30", "type": "trap", "question": "Why does QLoRA need eight GPUs to finetune a 65B parameter model?", "relevant_ids": ["2305.14314"], "note": "False premise: QLoRA finetunes 65B on a single 48GB GPU."}
