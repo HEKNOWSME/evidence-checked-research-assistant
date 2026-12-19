@@ -8,7 +8,8 @@ services:
       # keep the SQLite memory and cached papers between restarts
       - ra-data:/app/data
     environment:
-      - LLM_PROFILE=${LLM_PROFILE:-demo}
+      # the container is the shared demo, so it always uses Groq (see README)
+      - LLM_PROFILE=demo
 
 volumes:
   ra-data:
