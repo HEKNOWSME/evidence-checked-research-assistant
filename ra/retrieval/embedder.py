@@ -24,7 +24,7 @@ class FastEmbedder:
                                    cache_dir=str(SETTINGS.model_dir))
 
     @classmethod
-    def shared(cls) -> "FastEmbedder":
+    def shared(cls) -> FastEmbedder:
         with cls._lock:
             if cls._instance is None:
                 cls._instance = cls()

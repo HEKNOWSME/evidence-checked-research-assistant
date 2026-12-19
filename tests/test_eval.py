@@ -18,7 +18,7 @@ def test_run_one_and_judge_every_system(memory, embedder):
     assert full.citation_validity == 1.0
     assert full.supported_claim_rate == 0.5
     assert full.recall == 0.5
-    assert summary[summary.system == "no_compression"].seconds_per_q.isna().all()
+    assert summary.seconds_per_q.notna().all()   # every system now has a latency
 
 
 def test_citations_rewritten_for_judge():

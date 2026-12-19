@@ -85,6 +85,8 @@ class LLMClient:
         self.patient = patient            # wait out per-minute limits instead of failing (evaluation)
         self.exhausted: set[str] = set()  # models whose daily quota is used up
         self.last_model = ""
+        self.last_reasoning = ""     # the model's thinking on the last call, shown in the app
+        self.replayed_seconds = 0.0  # original duration of calls answered from the cache
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
@@ -128,6 +130,8 @@ class LLMClient:
                             usage_metadata=hit.get("usage") or None)
             self._record(msg)
             self.last_model = hit.get("model", "")
+            self.last_reasoning = hit.get("reasoning", "")
+            self.replayed_seconds += float(hit.get("seconds", 0.0))
             return msg
 
         last_err: Exception | None = None
@@ -142,7 +146,9 @@ class LLMClient:
                 self._pace(rnd)
                 try:
                     runnable = model.bind_tools(tools) if tools else model
+                    started = time.time()
                     msg: AIMessage = runnable.invoke(messages)
+                    self._call_seconds = time.time() - started
                 except Exception as e:  # noqa: BLE001 - provider SDKs raise many types
                     if not _is_rate_limit(e):
                         raise
@@ -154,6 +160,7 @@ class LLMClient:
                     continue
                 self._record(msg)
                 self.last_model = name
+                self.last_reasoning = str((msg.additional_kwargs or {}).get("reasoning_content") or "")
                 self._store(key, msg)
                 return msg
             if len(self.exhausted) == len(self._models):
@@ -168,7 +175,8 @@ class LLMClient:
             return
         meta = getattr(msg, "usage_metadata", None) or {}
         usage = {k: int(meta.get(k, 0) or 0) for k in ("input_tokens", "output_tokens", "total_tokens")}
-        self.cache.put(key, {"content": text_of(msg), "usage": usage, "model": self.last_model, "tool_calls": [
+        self.cache.put(key, {"content": text_of(msg), "usage": usage, "model": self.last_model, "seconds": round(getattr(self, "_call_seconds", 0.0), 3),
+                                  "reasoning": self.last_reasoning, "tool_calls": [
             {"name": t["name"], "args": t["args"], "id": t.get("id") or f"call_{i}"}
             for i, t in enumerate(msg.tool_calls or [])]})
 

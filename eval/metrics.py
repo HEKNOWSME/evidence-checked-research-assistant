@@ -96,8 +96,8 @@ def summarise(df: pd.DataFrame) -> pd.DataFrame:
             "evidence_precision": d["evidence_precision"].mean(),
             "tokens_per_q": d["tokens"].mean(),
             "calls_per_q": d["calls"].mean(),
-            # Ablations reuse cached LLM replies, so only baseline and full have honest latency.
-            "seconds_per_q": d["seconds"].mean() if system in ("baseline", "full") else None,
+            # cached LLM calls count with their original duration (see run_eval.run_one)
+            "seconds_per_q": d["seconds"].mean(),
             "retry_rate": (d["retries"] > 0).mean() if system != "baseline" else None,
         })
     return pd.DataFrame(out)

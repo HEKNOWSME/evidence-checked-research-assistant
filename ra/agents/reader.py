@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from .. import prompts
 from ..llm import text_of
+from ..progress import emit, thought
 from ..retrieval import compress as cmp
 from ..retrieval import hybrid
 from ..tools import pdf
@@ -19,23 +20,30 @@ class ReaderAgent:
         self.llm, self.memory, self.embedder, self.s, self.opts = llm, memory, embedder, settings, opts
 
     # ---------- paper text ----------
-    def _paper_text(self, paper: dict) -> str:
+    def _paper_text(self, paper: dict) -> tuple[str, str]:
+        """Return the paper text and where it came from (for the live trace)."""
         if self.memory is not None and (t := self.memory.get_paper_text(paper["id"])):
-            return t
+            return t, "from memory"
         try:
             text = pdf.download_text(paper["pdf_url"], self.s.max_pdf_pages)
+            how = "downloaded PDF"
         except Exception:  # noqa: BLE001 - a broken PDF should not stop the run
-            text = ""
-        text = text or paper["summary"]
+            text, how = "", ""
+        if not text:
+            # Not saved to memory: a later run should try the PDF again.
+            return paper["summary"], "abstract only, PDF unavailable"
         if self.memory is not None:
             self.memory.save_paper(paper, text)
-        return text
+        return text, how
 
     def build_chunks(self, papers: list[dict]) -> list[dict]:
+        emit("read", f"Reading {len(papers)} papers")
         with ThreadPoolExecutor(max_workers=4) as pool:
-            texts = list(pool.map(self._paper_text, papers))
+            results = list(pool.map(self._paper_text, papers))
+        emit("read", "Papers read", detail="\n".join(
+            f"{p['title'][:80]}  ({len(text.split()):,} words, {how})" for p, (text, how) in zip(papers, results, strict=True)))
         chunks = []
-        for p, text in zip(papers, texts):
+        for p, (text, _) in zip(papers, results, strict=True):
             chunks.append({"paper_id": p["id"], "title": p["title"], "text": p["summary"]})
             if text != p["summary"]:
                 chunks += [{"paper_id": p["id"], "title": p["title"], "text": c}
@@ -45,12 +53,16 @@ class ReaderAgent:
     # ---------- evidence ----------
     def select_passages(self, question: str, papers: list[dict]) -> tuple[list[dict], dict]:
         chunks = self.build_chunks(papers)
+        method = {"hybrid": "BM25 + embeddings", "dense": "embeddings only", "bm25": "BM25 only"}[self.opts.retrieval_mode]
+        emit("read", f"Ranking {len(chunks)} chunks with {method}")
         top = hybrid.rank(question, chunks, self.embedder, self.opts.retrieval_mode,
                           self.s.top_k_passages, memory=self.memory)
         if self.opts.use_compression:
             passages, stats = cmp.compress(question, top, self.embedder, self.s.context_token_budget)
         else:
             passages, stats = cmp.truncate(top, self.s.uncompressed_token_cap)
+        if self.opts.use_compression:
+            emit("read", f"Compressed the evidence from {stats['tokens_before']:,} to {stats['tokens_after']:,} tokens")
         for i, p in enumerate(passages, 1):
             p["pid"] = f"P{i}"
         stats["chunks_total"] = len(chunks)
@@ -59,9 +71,11 @@ class ReaderAgent:
     def draft_claims(self, question: str, passages: list[dict]) -> list[dict]:
         if not passages:
             return []
+        emit("read", f"Writing short claims from {len(passages)} passages")
         evidence = "\n\n".join(f"[{p['pid']}] ({p['title']}) {p['text']}" for p in passages)
         msg = self.llm.invoke("read", [SystemMessage(prompts.READ_SYSTEM),
                                        HumanMessage(f"Question: {question}\n\nPassages:\n{evidence}")])
+        thought("read", self.llm)
         raw = parse_json(text_of(msg), {"claims": []}).get("claims", [])
         valid = {p["pid"] for p in passages}
         claims = []

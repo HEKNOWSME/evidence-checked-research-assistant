@@ -94,8 +94,13 @@ def run(deps: Deps, question: str, opts: RunOptions | None = None) -> dict:
 
 
 def stream(deps: Deps, question: str, opts: RunOptions | None = None):
-    """Yield (node_name, update) pairs as each agent finishes: this drives the live trace."""
+    """Drive the live trace. Yields ("event", {...}) while an agent works (what it is doing, its
+    thinking) and (node_name, update) when an agent finishes."""
     graph = build_graph(deps, opts)
-    for chunk in graph.stream(initial_state(question), {"recursion_limit": 25}, stream_mode="updates"):
-        for node, update in chunk.items():
-            yield node, update or {}
+    for mode, chunk in graph.stream(initial_state(question), {"recursion_limit": 25},
+                                    stream_mode=["updates", "custom"]):
+        if mode == "custom":
+            yield "event", chunk
+        else:
+            for node, update in chunk.items():
+                yield node, update or {}

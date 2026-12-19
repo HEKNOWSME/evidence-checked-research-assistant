@@ -48,6 +48,7 @@ def append_jsonl(path: Path, row: dict) -> None:
 
 def run_one(system: str, q: dict, llm, memory, embedder) -> dict:
     before = llm.snapshot()
+    replayed_before = getattr(llm, "replayed_seconds", 0.0)
     t0 = time.time()
     if system == "baseline":
         out = run_baseline(llm, q["question"], memory)
@@ -62,7 +63,8 @@ def run_one(system: str, q: dict, llm, memory, embedder) -> dict:
         "passages": [{"paper_id": p["paper_id"], "text": p["text"]} for p in out.get("passages", [])],
         "claims": out.get("claims", []), "verification": out.get("verification", {}),
         "retries": out.get("retries", 0), "context_stats": out.get("context_stats", {}),
-        "seconds": round(time.time() - t0, 2),
+        # wall time plus the original duration of LLM calls replayed from the cache
+        "seconds": round(time.time() - t0 + getattr(llm, "replayed_seconds", 0.0) - replayed_before, 2),
         "calls": c - before[0], "input_tokens": i - before[1], "output_tokens": o - before[2],
     }
 

@@ -47,6 +47,7 @@ class FakeLLM:
     """Responds by role. `verify_mode` is 'support' or 'reject' (reject forces retries)."""
     name = "Fake"
     profile = "fake"
+    last_reasoning = "Fake thinking: pick precise keywords."
 
     def __init__(self, verify_mode: str = "support"):
         self.verify_mode = verify_mode

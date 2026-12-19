@@ -15,6 +15,7 @@ from ra.config import ROOT, SETTINGS
 
 from .figures import pipeline
 from .results import Results, chart
+from .sources import TRIAL_QUESTIONS, md_tables, trial_summary
 
 OUT = ROOT / "docs" / "out"
 GREY = RGBColor(0x66, 0x66, 0x66)
@@ -64,9 +65,12 @@ def figure(doc, path, caption: str, width_cm: float = 16):
 
 def build(author: str) -> None:
     res = Results()
+    risks = md_tables()
+    trial = trial_summary()
     OUT.mkdir(parents=True, exist_ok=True)
     diagram = ROOT / "docs" / "pipeline.png"
     pipeline(diagram)
+    n_q = res.n_questions() or 30
 
     doc = Document()
     doc.styles["Normal"].font.name = "Calibri"
@@ -77,56 +81,89 @@ def build(author: str) -> None:
     # ---------- title ----------
     para(doc, "Machine Learning, WSB 2026W", size=11, color=GREY)
     doc.add_heading("An Evidence-Checked Multi-Agent Research Assistant", 0)
-    para(doc, f"{author}\nProject report, topic area: Agentic Workflows", size=12)
+    para(doc, f"{author}\nIndividual project · Research track · Method area: Agentic Workflows", size=12)
     para(doc, "Code: https://github.com/HEKNOWSME/evidence-checked-research-assistant", size=10, color=GREY)
 
-    # ---------- abstract ----------
     doc.add_heading("Abstract", 1)
     para(doc, "Language models answer research questions fluently, but they also invent sources and state "
               "unsupported claims with confidence. I built a research assistant for machine learning papers in which "
               "four agents split the work: a Search agent picks arXiv queries through tool calling, a Reader agent "
               "ranks paper passages with hybrid search and compresses them, a Verifier agent checks every claim "
               "against the passage it cites, and a Writer agent answers from verified claims only. When too many "
-              "claims fail the check, the Verifier sends a new query back to Search, at most twice. "
-              f"I compared the system with a single-prompt baseline and with five ablations on {res.n_questions() or 30} "
-              "questions, including trap questions with false premises. The whole project runs at zero cost on free "
-              "API tiers.")
+              "claims fail the check, the system searches again, at most twice. I compared it with a single-prompt "
+              f"baseline and five ablations on {n_q} questions, including trap questions with false premises, and "
+              "tried it with classmates. Everything runs at zero cost on free API tiers.")
     if res.ready:
         bullets(doc, res.findings()[:3])
 
-    # ---------- 1 introduction ----------
-    doc.add_heading("1. Introduction", 1)
+    # ---------- 1 problem ----------
+    doc.add_heading("1. Problem definition", 1)
     para(doc, "When I ask a chatbot about a paper, I usually cannot tell whether the answer is grounded or made up. "
               "A wrong answer with a real-looking citation is worse than no answer, because it looks trustworthy. "
-              "This project tries a simple idea: do not let one model do everything at once. Finding papers, "
-              "reading them, checking claims and writing are separate steps, each done by its own agent, and the "
-              "checking step can reject claims before the user sees them.")
-    para(doc, "The question I test is: does an explicit verify-and-retry step make cited answers more faithful, "
-              "and what does it cost in tokens and time?")
+              "Students are exactly the users who are least able to spot this.")
+    para(doc, "The problem, stated precisely: given a question about machine learning research, produce a short "
+              "answer in which every claim is backed by a passage from a real paper, show the user how the answer "
+              "was built, and refuse or flag claims that cannot be backed up. Constraints: zero budget, a laptop "
+              "with 8 GB of RAM, and free API tiers with tight limits.")
 
-    # ---------- 2 background ----------
-    doc.add_heading("2. Background", 1)
+    # ---------- 2 market and literature ----------
+    doc.add_heading("2. Market and literature analysis", 1)
+    doc.add_heading("2.1 Existing tools", 2)
+    para(doc, "Several products already answer questions from research papers. The descriptions below are general "
+              "and based on their public positioning (checked December 2026):")
+    table(doc, [
+        ["Tool", "What it does", "Gap this project addresses"],
+        ["Elicit", "AI research assistant that finds papers and extracts information into tables",
+         "Paid tiers for heavy use; the checking of each claim is not shown step by step"],
+        ["Consensus", "Search engine that answers questions from scientific papers",
+         "Closed system; no view of how evidence was selected or rejected"],
+        ["scite", "Shows whether later papers support or contrast a citation",
+         "Checks citations between papers, not the claims in a generated answer"],
+        ["Semantic Scholar", "Free academic search engine with short paper summaries",
+         "Search and summaries only; does not compose or verify an answer"],
+        ["General chat assistants", "Answer anything, sometimes with web citations",
+         "Not specialised; citations can be wrong and are not checked against the quoted text"],
+    ], widths=[3.2, 6.5, 6.8])
+    para(doc, "Where this project fits: it is free and open source, it shows the full agent trace (queries, ranked "
+              "passages, verdicts with exact quotes), and it checks in code that every quote really exists. It is a "
+              "research prototype, not a competitor to these products.")
+    doc.add_heading("2.2 Literature", 2)
     bullets(doc, [
-        "Retrieval-augmented generation (Lewis et al., 2020, arXiv:2005.11401) gives a model retrieved documents "
-        "to ground its answer. My Reader and Writer follow this idea.",
+        "Retrieval-augmented generation (Lewis et al., 2020, arXiv:2005.11401) grounds a model's answer in "
+        "retrieved documents. The Reader and Writer follow this idea.",
         "ReAct (Yao et al., 2022, arXiv:2210.03629) lets a model alternate between reasoning and calling tools. "
-        "My Search agent uses tool calling to decide what to search for.",
-        "Chain-of-Verification (Dhuliawala et al., 2023, arXiv:2309.11495) shows that having a model check its "
-        "own claims reduces hallucination. My Verifier applies this, and adds a check in code that the quoted "
-        "evidence really exists.",
-        "BM25 is a classic keyword ranking function, and Reciprocal Rank Fusion (Cormack et al., 2009) is a "
-        "simple way to merge rankings from different methods without calibrating their scores.",
-        "LangGraph is a library for building agent workflows as state graphs, which makes the retry loop a "
-        "plain conditional edge.",
+        "The Search agent uses tool calling to decide what to search for.",
+        "Chain-of-Verification (Dhuliawala et al., 2023, arXiv:2309.11495) shows that checking claims "
+        "separately reduces hallucination. The Verifier applies this and adds a deterministic quote check.",
+        "BM25 (Robertson and Zaragoza, 2009) and Reciprocal Rank Fusion (Cormack et al., 2009) are the basis of "
+        "the hybrid search; bge-small (Xiao et al., 2023, arXiv:2309.07597) provides the embeddings.",
+        "LangGraph models agent workflows as state graphs, which turns the retry loop into a conditional edge.",
     ])
 
-    # ---------- 3 design ----------
-    doc.add_heading("3. System design", 1)
+    # ---------- 3 idea structuring ----------
+    doc.add_heading("3. Idea structuring", 1)
+    para(doc, "Track: research. Method from the course list: Agentic Workflows (multi-agent system with tool "
+              "calling, planning and memory), using hybrid vector/keyword search and context compression.")
+    para(doc, "Research question: does an explicit verify-and-retry step make cited answers more faithful, and "
+              "what does it cost? I turned it into four testable hypotheses:")
+    table(doc, [
+        ["", "Hypothesis", "How it is tested"],
+        ["H1", "The full system has a higher share of supported claims than a single prompt", "Full vs baseline"],
+        ["H2", "The Verifier is what makes the difference, especially on trap questions", "Full vs no verifier"],
+        ["H3", "Hybrid search puts more evidence from the right papers in front of the model", "Hybrid vs dense only vs BM25 only"],
+        ["H4", "Compression cuts tokens without hurting answer quality", "Full vs no compression"],
+    ], widths=[1.2, 9.5, 5.8])
+    para(doc, "Design decisions, in order: split the task into find, read, check and write; keep a fixed pipeline "
+              "with one bounded loop rather than a free supervisor agent (predictable cost on a free tier, easier "
+              "to debug); never let the model write the reference list; show every step to the user.")
+
+    # ---------- 4 technical details ----------
+    doc.add_heading("4. Technical details", 1)
     figure(doc, diagram, "Figure 1. The agent pipeline. The dashed red edge is the retry loop.")
     table(doc, [
         ["Agent", "What it does", "LLM calls"],
-        ["Search", "The model chooses 1 to 3 keyword queries by calling a search_arxiv tool. On a retry it reuses "
-                   "the Verifier's suggested query without a model call.", "1 (0 on retry)"],
+        ["Search", "The model chooses 1 to 3 keyword queries by calling a search_arxiv tool. On a retry it uses the "
+                   "Verifier's suggestion, or plans new keywords if that query was already tried.", "1 (0 or 1 on retry)"],
         ["Reader", "Downloads PDFs, splits them into chunks, ranks them with hybrid search, compresses the best "
                    "ones and writes up to 8 short claims, each citing passages.", "1"],
         ["Verifier", "Labels all claims as supported, weak or unsupported in one call and copies the backing "
@@ -134,105 +171,121 @@ def build(author: str) -> None:
         ["Writer", "Writes the answer from supported and weak claims. The reference list and the list of "
                    "unverified claims are built by code.", "1"],
     ], widths=[2.5, 11.5, 2.5])
-    para(doc, f"A normal question costs four model calls; each retry adds two. The Verifier asks for a retry when "
-              f"more than {SETTINGS.unsupported_threshold:.0%} of claims are unsupported, and at most "
-              f"{SETTINGS.max_retries} retries are allowed.")
-
-    doc.add_heading("3.1 Techniques from the course", 2)
-    para(doc, "Hybrid search. ", size=None).runs[0].bold = True
-    doc.paragraphs[-1].add_run("Each chunk gets a BM25 score and a cosine similarity from a small local embedding "
-                               "model (bge-small, run on CPU). The two rankings are merged with Reciprocal Rank "
-                               "Fusion, score = sum of 1 / (60 + rank). Keywords catch exact names like NF4; "
-                               "embeddings catch paraphrases.")
-    para(doc, "Context compression. ").runs[0].bold = True
-    doc.paragraphs[-1].add_run(f"Only the sentences closest to the question are kept from each passage, "
-                               f"near-duplicates are removed, and the evidence stops at about "
-                               f"{SETTINGS.context_token_budget:,} tokens. This keeps prompts small enough for "
-                               f"the free tier.")
-    para(doc, "Persistent memory. ").runs[0].bold = True
-    doc.paragraphs[-1].add_run("A SQLite file stores past answers, paper text, embeddings and search results. A "
-                               "repeated question is answered with no API calls, and no paper is downloaded or "
-                               "embedded twice.")
-
-    doc.add_heading("3.2 The live agent trace", 2)
-    para(doc, "The Streamlit app shows each agent's output as soon as it finishes: the queries and papers, the ranked "
-              "passages with their BM25 and embedding ranks, the claims with their verdicts and quoted evidence, "
-              "and the retry decision. This made debugging much easier, and it lets a user see why an answer says "
-              "what it says.")
-
-    # ---------- 4 implementation ----------
-    doc.add_heading("4. Implementation and cost", 1)
-    para(doc, "The code is Python with LangGraph, rank-bm25, fastembed, PyMuPDF and Streamlit. It ships with a "
-              "Dockerfile so it runs the same on Windows, Mac and Linux, and with offline tests that use a fake "
-              "model.")
-    para(doc, "I combined two free model providers. Google's Gemini API terms say: \"You may use only Paid Services "
-              "when making API Clients available to users in the European Economic Area, Switzerland, or the United "
-              "Kingdom.\" Poland is in the EEA, so my plan was to use Gemini only privately, for development and "
-              "evaluation, and to run the public demo on Groq. When I started the evaluation, Google refused the "
-              "free tier for my project altogether (\"billing required\"). Because the provider sits behind one "
-              "setting, I moved the evaluation to Groq the same day. A side benefit is that the evaluated system is "
-              "exactly the one the public demo runs.")
-    para(doc, "Groq's free limits are small: about 100 requests a day and 8,000 tokens a minute per model. The "
-              "system rotates across three models (gpt-oss-120b, gpt-oss-20b and qwen3.8-27b), keeps reasoning "
-              "effort low, waits out per-minute limits during the evaluation, and caches every reply so a stopped "
-              f"run resumes for free. The app limits each visitor to {SETTINGS.session_cap} questions and answers "
-              "repeats from memory.")
-
-    # ---------- 5 evaluation ----------
-    doc.add_heading("5. Evaluation setup", 1)
-    para(doc, f"I wrote {res.n_questions() or 30} questions: factual ones, comparisons between methods, and trap "
-              "questions with a false premise or no answer in the literature (for example, asking why QLoRA needs "
-              "eight GPUs for a 65B model when the paper uses one). For most questions I listed the arXiv id of "
-              "the paper that should be found.")
-    table(doc, [
-        ["System", "What changes"],
-        ["Baseline", "One model call with the abstracts from a plain arXiv search"],
-        ["Full system", "Everything switched on"],
-        ["No verifier", "Search, Reader and Writer only"],
-        ["Dense only / BM25 only", "One ranking method instead of hybrid"],
-        ["No compression", "Full passages go to the Verifier and Writer"],
-    ], widths=[4.5, 12])
+    para(doc, f"The Verifier asks for a retry when more than {SETTINGS.unsupported_threshold:.0%} of claims are "
+              f"unsupported, at most {SETTINGS.max_retries} times.")
+    doc.add_heading("4.1 Techniques", 2)
     bullets(doc, [
-        "Supported-claim rate: an LLM judge splits each answer into claims and checks each against the cited text. "
-        "I hand-labelled a sample to check the judge.",
-        "Citation validity: share of citations that point to papers the system actually retrieved (checked in code).",
-        "Trap handling: share of trap questions where the answer points out the problem.",
-        "Evidence precision: share of evidence passages that come from the expected papers.",
-        "Cost: tokens and seconds per question. Ablations reuse cached model replies, so only the baseline and "
-        "the full system have a fair latency.",
+        "Hybrid search: each chunk gets a BM25 rank and an embedding rank (bge-small on CPU); they are merged "
+        "with Reciprocal Rank Fusion, score = sum of 1 / (60 + rank).",
+        f"Context compression: only the sentences closest to the question are kept, near-duplicates are dropped, "
+        f"and the evidence stops at about {SETTINGS.context_token_budget:,} tokens.",
+        "Persistent memory: SQLite stores past answers, paper text, embeddings and search results; repeated "
+        "questions cost no API calls.",
+        "Live agent trace: the app streams each agent's actions and the model's reasoning while it works.",
     ])
+    doc.add_heading("4.2 Models and cost", 2)
+    para(doc, "Google's Gemini API terms say: \"You may use only Paid Services when making API Clients available "
+              "to users in the European Economic Area, Switzerland, or the United Kingdom.\" Poland is in the EEA, "
+              "so the public demo runs on Groq. My plan to use Gemini privately for the evaluation failed when "
+              "Google refused the free tier for my project; one setting moved the evaluation to Groq too. Groq's "
+              "free limits are small (about 100 requests a day and 8,000 tokens a minute per model), so the system "
+              "rotates across gpt-oss-120b, gpt-oss-20b and qwen3.8-27b, keeps reasoning effort low, and caches "
+              "every reply so a stopped evaluation resumes for free.")
+    doc.add_heading("4.3 Engineering standards", 2)
+    bullets(doc, [
+        "Version control on GitHub with small, described commits.",
+        "Automated tests (pytest) that run offline with a fake model, plus linting (ruff); both run on every "
+        "push in GitHub Actions, which also builds the Docker image.",
+        "Reproducible environment: pinned minimum versions, a Dockerfile and docker compose, so the app runs "
+        "the same on Windows, Mac and Linux.",
+        "Secrets only in environment variables (.env, git-ignored); a template file without keys is committed.",
+        "Configuration in one place (ra/config.py and .env); prompts in one file (ra/prompts.py).",
+        "Polite use of external APIs: arXiv requests spaced 3 seconds apart, all results cached.",
+    ])
+
+    # ---------- 5 risks ----------
+    doc.add_heading("5. Risks foreseen and occurred", 1)
+    para(doc, "I kept a risk log during the project (docs/RISKS.md). The most instructive event was a silent "
+              "failure: Windows blocked the PDF library on my laptop, the Reader quietly fell back to abstracts, "
+              "and the first evaluation run was invalid. The live agent trace made it visible.")
+    if "Foreseen in the proposal" in risks:
+        doc.add_heading("5.1 Foreseen", 2)
+        table(doc, risks["Foreseen in the proposal"], widths=[4.2, 5.4, 6.9])
+    if "Not foreseen, occurred" in risks:
+        doc.add_heading("5.2 Not foreseen, occurred", 2)
+        rows = [[r[1], r[2], r[3]] for r in risks["Not foreseen, occurred"]]
+        table(doc, rows, widths=[5.5, 4.5, 6.5])
 
     # ---------- 6 results ----------
     doc.add_heading("6. Results", 1)
+    doc.add_heading("6.1 Benchmark", 2)
+    para(doc, f"{n_q} questions written by me: factual, comparative, and trap questions with a false premise or no "
+              "answer in the literature. Systems: baseline (one call with abstracts), full system, and four "
+              "ablations (no verifier, dense only, BM25 only, no compression). Metrics: supported-claim rate "
+              "(LLM judge on Qwen, a different model family from the answer writer, checked against my own labels), "
+              "citation validity (code), trap handling, evidence precision, tokens and seconds per question.")
     if res.ready:
         table(doc, res.table(), widths=[3.6, 2.6, 2.6, 2.4, 2.8, 2.6])
         figure(doc, chart(res, "quality"), "Figure 2. Answer quality by system.")
         figure(doc, chart(res, "cost"), "Figure 3. Tokens and time per question.", width_cm=14)
         figure(doc, chart(res, "retrieval"), "Figure 4. Effect of the ranking method on evidence.", width_cm=11)
     bullets(doc, res.findings())
+    doc.add_heading("6.2 Realistic scenario: classmate trial", 2)
+    if trial:
+        para(doc, f"{trial['n']} classmates used the demo with their own questions and rated five statements "
+                  "from 1 (disagree) to 5 (agree):")
+        table(doc, [["Statement", "Average (1 to 5)"]] + [
+            [TRIAL_QUESTIONS[k], "-" if v is None else f"{v:.1f}"] for k, v in trial["means"].items()],
+            widths=[12, 4])
+        if trial["comments"]:
+            para(doc, "Selected comments:")
+            bullets(doc, [f"\"{c}\"" for c in trial["comments"][:5]])
+    else:
+        para(doc, "Planned: 3 to 5 classmates use the demo with their own questions and rate it (see "
+                  "eval/USER_TRIAL.md). Results will be added here.", italic=True, color=GREY)
 
-    # ---------- 7 discussion ----------
-    doc.add_heading("7. Discussion and limitations", 1)
+    # ---------- 7 observations ----------
+    doc.add_heading("7. Observations", 1)
     bullets(doc, [
-        "The Verifier can only say whether a claim matches the retrieved text. It cannot tell whether the paper "
-        "itself is right, and arXiv preprints are not always peer reviewed.",
-        "The judge is also a language model. It runs on a different model family (Qwen) from the one writing "
-        "the answers (GPT-OSS) to reduce self-preference, but it can still be wrong; the hand-checked sample "
-        "measures how often.",
-        "arXiv's search ranking is weak for short queries, so the right paper is sometimes never retrieved. "
-        "Better query planning or a second source such as OpenAlex would help.",
-        "Thirty questions is a small test set, so differences of a few percentage points should not be over-read.",
-        "Free-tier limits shaped the design: the batched verification call and the compression step exist "
+        "The deterministic quote check catches what the model's own verdicts miss: claims labelled supported "
+        "whose quoted evidence is not in the passage get downgraded, and this is visible in the trace.",
+        "On trap questions the useful behaviour comes from the combination: the Reader writes what the papers "
+        "actually say, the Verifier rejects the premise, and the Writer is told to say so in its first sentence.",
+        "arXiv's search ranking is the weakest link. When the right paper is not retrieved, no amount of "
+        "checking helps; the retry loop partly compensates by trying new keywords.",
+        "Free-tier limits shaped the design: one batched verification call, compression, and caching all exist "
         "partly because of them.",
+        "Silent fallbacks are dangerous: a missing PDF library looked like normal operation until the trace "
+        "showed four chunks for four papers.",
+        "Limitations: the Verifier checks claims against retrieved text, not whether the paper is right; arXiv "
+        "preprints are not always peer reviewed; the judge is an LLM; the question set is small.",
     ])
 
-    # ---------- 8 conclusion ----------
-    doc.add_heading("8. Conclusion and future work", 1)
+    # ---------- 8 demo ----------
+    doc.add_heading("8. Demo of the system", 1)
+    para(doc, "The app is a chat. Each answer has a collapsible 'Agent steps' block above it that fills live while "
+              "the agents work: queries, papers read, ranked passages, the model's reasoning, verdicts with exact "
+              "quotes, and retries. Sources appear as cards under the answer; claims that could not be verified "
+              "are listed separately. Saved runs can be replayed at no cost if the free quota is used up.")
+    shot = ROOT / "docs" / "screenshot_trace.png"
+    figure(doc, shot if shot.exists() else None, "Figure 5. The chat with the agent steps open.", width_cm=15)
+    para(doc, "Run it: docker compose up (then open http://localhost:8501), or the hosted demo link in the README.")
+
+    # ---------- 9 contribution ----------
+    doc.add_heading("9. Contribution and use of AI tools", 1)
+    para(doc, f"This is an individual project: {author} defined the problem, made the design decisions, ran the "
+              "evaluation and the classmate trial, and wrote this report.")
+    para(doc, "Use of AI tools: an AI coding assistant was used to help write and debug code and to draft "
+              "documentation. All design choices, results and text were reviewed by me. "
+              "[Check your course's rules on AI use and adjust this paragraph to match what you actually did.]",
+         color=GREY)
+
+    # ---------- 10 conclusion ----------
+    doc.add_heading("10. Conclusion and future work", 1)
     para(doc, "Splitting the task between agents made each step visible and testable, and the verification step "
               "gave the system a way to refuse claims it could not support. The evaluation shows what this buys "
-              "and what it costs. Next steps would be GraphRAG over papers, methods and datasets, OpenAlex as a "
-              "second source, and a supervisor agent that chooses the next step itself, compared against this "
-              "fixed pipeline.")
+              "and what it costs. Next steps: GraphRAG over papers, methods and datasets; OpenAlex as a second "
+              "source; and a supervisor agent compared against this fixed pipeline.")
 
     doc.add_heading("References", 1)
     for ref in [

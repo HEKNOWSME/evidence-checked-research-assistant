@@ -39,6 +39,13 @@ def test_quote_check():
     assert not quote_in_text("LoRA adds no additional inference latency at all", text)
 
 
+def test_pdf_text_with_broken_unicode_can_be_stored(memory):
+    from ra.tools.pdf import clean
+    text = clean("Loss \ud835 is minimised " * 5)
+    memory.save_paper({"id": "x", "summary": ""}, text)
+    assert memory.get_paper_text("x").startswith("Loss")
+
+
 def test_parse_json_tolerates_fences():
     assert parse_json('```json\n{"a": 1}\n```', {}) == {"a": 1}
     assert parse_json("no json here", {"x": 0}) == {"x": 0}

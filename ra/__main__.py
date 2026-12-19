@@ -31,6 +31,9 @@ def main() -> None:
     trace, final = [], {}
     for node, update in stream(deps, args.question, RunOptions(use_memory=not args.no_memory)):
         trace.append([node, update])
+        if node == "event":
+            print(f"[{time.time() - t0:5.1f}s]   {update['agent']}: {update['text']}", file=sys.stderr)
+            continue
         final.update({k: v for k, v in update.items() if k != "usage"})
         print(f"[{time.time() - t0:5.1f}s] {NODE_LABELS.get(node, node)} done", file=sys.stderr)
 

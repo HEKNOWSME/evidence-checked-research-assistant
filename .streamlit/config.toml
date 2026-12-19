@@ -1,6 +1,25 @@
 [theme]
-primaryColor = "#4f46e5"
 base = "light"
+primaryColor = "#c96442"
+backgroundColor = "#faf9f5"
+secondaryBackgroundColor = "#f0eee6"
+textColor = "#3d3929"
+linkColor = "#a8502f"
+borderColor = "#e5e1d8"
+showWidgetBorder = true
+baseRadius = "0.75rem"
+buttonRadius = "0.6rem"
+font = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+headingFont = "ui-serif, Georgia, Cambria, 'Times New Roman', serif"
+headingFontWeights = 500
+codeFont = "ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace"
+codeBackgroundColor = "#f0eee6"
+dataframeHeaderBackgroundColor = "#f0eee6"
+
+[theme.sidebar]
+backgroundColor = "#f5f4ed"
+secondaryBackgroundColor = "#ebe8de"
+borderColor = "#e5e1d8"
 
 [server]
 headless = true

@@ -1,0 +1,23 @@
+[project]
+name = "evidence-checked-research-assistant"
+version = "1.0.0"
+description = "Multi-agent research assistant that checks every claim against arXiv papers"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["data", ".venv"]
+
+[tool.ruff.lint]
+# pycodestyle errors/warnings, pyflakes, import order, bugbear, pyupgrade
+select = ["E", "W", "F", "I", "B", "UP"]
+ignore = ["E501"]   # long strings in prompts and UI text are fine
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
+"eval/metrics.py" = ["E402"]
+"docs/figures.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

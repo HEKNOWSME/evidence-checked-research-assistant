@@ -1,5 +1,7 @@
 # Evidence-Checked Research Assistant
 
+[![CI](https://github.com/HEKNOWSME/evidence-checked-research-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/HEKNOWSME/evidence-checked-research-assistant/actions/workflows/ci.yml)
+
 A multi-agent system that answers questions about machine learning research using arXiv papers.
 Four agents work in a pipeline: one searches, one reads, one checks every claim against the paper
 text, and one writes the final answer with citations. If too many claims can't be backed up, the

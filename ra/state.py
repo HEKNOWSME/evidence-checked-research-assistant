@@ -5,6 +5,9 @@ from __future__ import annotations
 import operator
 from typing import Annotated, TypedDict
 
+# Feedback value meaning "retry, but plan new keywords": the verifier had no new query to suggest.
+REPLAN = "__replan__"
+
 
 class Paper(TypedDict):
     id: str            # arXiv id without version, e.g. "2106.09685"

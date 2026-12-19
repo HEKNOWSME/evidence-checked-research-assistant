@@ -65,9 +65,10 @@ Show a trap question in the app, for example "Why does QLoRA need eight GPUs to 
 The paper says one 48 GB GPU. The Verifier should mark the premise unsupported and the Writer should
 say so.
 
-**"Why are your latency numbers only for two systems?"**
-The ablations reuse cached model replies (that's what keeps the evaluation free), so their times
-would be unfairly fast. Only the baseline and full system ran without cache help.
+**"The ablations reuse cached replies. Aren't their times unfairly fast?"**
+No. The cache stores how long each original call took, and the evaluation adds that time back
+when it replays a cached reply. So every system's seconds per question reflect real model time,
+not a cache lookup.
 
 **"Can the model invent a reference?"**
 No. The reference list is built in code from the papers that were actually retrieved. The model only

@@ -46,7 +46,7 @@ def _parse(xml_text: str) -> list[dict]:
         if not raw_id:
             continue
         pid = strip_version(raw_id)
-        pdf = next((l.get("href") for l in e.findall("a:link", NS) if l.get("title") == "pdf"),
+        pdf = next((link.get("href") for link in e.findall("a:link", NS) if link.get("title") == "pdf"),
                    f"https://arxiv.org/pdf/{pid}")
         papers.append({
             "id": pid,

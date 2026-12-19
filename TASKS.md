@@ -7,10 +7,18 @@ Tick a box when a task is done, and update "Where we left off" at the end of eve
 
 ## Where we left off
 
-- The full evaluation (30 questions x 6 systems, then judging) is running on Groq. It stops by
-  itself when the free daily quota runs out; run the same command again the next day and it
-  continues from where it stopped. Results go to `eval/results/demo/`. Not committed yet.
-- Everything else is committed and pushed (private repo: github.com/HEKNOWSME/evidence-checked-research-assistant).
+- The full evaluation was **restarted from scratch** on 19 Dec after two bugs were fixed (see below).
+  It runs on Groq and stops by itself when the free daily quota runs out; run the same command
+  again the next day and it continues from where it stopped. Results go to `eval/results/demo/`.
+  Not committed yet.
+- Bugs found on 19 Dec: (1) Windows Application Control blocked PyMuPDF, so the Reader silently
+  used abstracts for every paper. Fixed with a pypdf fallback, and the abstract fallback is no
+  longer cached. (2) Cached LLM replies counted as 0 seconds. The cache now stores the real time.
+  Both are in `docs/RISKS.md` as "not foreseen, occurred".
+- The UI is now a chat with a live activity feed and the model's thinking, per agent.
+- The report and slides follow the course's required sections. Research track, individual project.
+- CI (ruff + pytest + docker build) runs on GitHub Actions.
+- Everything except `eval/results/` is committed and pushed (private repo: github.com/HEKNOWSME/evidence-checked-research-assistant).
 
 ## Done
 
@@ -18,10 +26,13 @@ Tick a box when a task is done, and update "Where we left off" at the end of eve
 - [x] Four agents, LangGraph pipeline with retry loop, hybrid search, compression, SQLite memory
 - [x] Streamlit app with live agent trace, usage caps, saved examples, "How it works" tab
 - [x] Docker image (377 MB), tested on Linux inside the container
-- [x] Offline tests (21 passing)
+- [x] Offline tests (24 passing), ruff lint, GitHub Actions CI
 - [x] Evaluation harness, 30 questions, LLM judge (Qwen), metrics and charts
 - [x] Report (Word) and slides (PowerPoint) generators, defence guide
-- [x] First saved demo run (QLoRA vs LoRA)
+- [x] Saved demo run: trap question about QLoRA and eight GPUs (full text)
+- [x] Chat UI with live agent steps and thinking (like a chat assistant's activity view)
+- [x] Report and slides restructured to the required sections; `docs/RISKS.md`
+- [x] Classmate trial kit: `eval/USER_TRIAL.md` and `eval/user_trial.csv`
 - [x] Gemini free tier refused for this Google project (403, billing required): evaluation moved to Groq
 
 ## To do
@@ -44,10 +55,13 @@ Tick a box when a task is done, and update "Where we left off" at the end of eve
 - [ ] Commit `eval/results/`
 
 ### 2. Demo material (21 to 22 Dec)
-- [ ] Record 3 more saved runs for the Saved examples tab, for example:
-      a trap question that triggers a retry, a comparison question, a question answered from memory.
+- [ ] Record 3 more saved runs for the Saved examples tab: QLoRA vs LoRA (the old one was
+      abstract-only and was deleted), a comparison question, a question answered from memory.
       `python -m ra "question" --profile demo --save examples/saved_runs/name.json`
-- [ ] Screenshot of the live trace in the app, saved as `docs/screenshot_trace.png` (goes on slide 6)
+- [x] Screenshot of the live trace in the app, saved as `docs/screenshot_trace.png`
+      (taken on the dev profile, so the sidebar says Gemini; retake on demo before the final build)
+- [ ] **You:** run the classmate trial (3 to 5 people), steps in `eval/USER_TRIAL.md`, fill
+      `eval/user_trial.csv`; the report picks it up
 
 ### 3. Put the demo online (22 to 23 Dec)
 - [ ] **You decide:** make the GitHub repo public, or keep it private

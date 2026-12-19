@@ -10,3 +10,6 @@ python-pptx>=1.0
 
 # Tests
 pytest>=8.0
+
+# Code quality
+ruff>=0.8

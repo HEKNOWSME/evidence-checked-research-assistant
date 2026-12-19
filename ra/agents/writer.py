@@ -6,6 +6,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from .. import prompts
 from ..llm import text_of
+from ..progress import emit, thought
 from ..util import usage_entry
 
 USABLE = {"supported", "weak", "unchecked"}   # unchecked = verifier switched off (ablation)
@@ -39,9 +40,11 @@ class WriterAgent:
             body = ("I could not find evidence in the retrieved arXiv papers that answers this question "
                     "reliably, so I am not giving an answer. Try rephrasing it or naming specific methods.")
         else:
+            emit("write", f"Writing the answer from {len(usable)} verified claims")
             msg = self.llm.invoke("write", [SystemMessage(prompts.WRITE_SYSTEM), HumanMessage(
                 f"Question: {question}\n\nVerified claims:\n" + "\n".join(lines))])
             body = text_of(msg).strip()
+            thought("write", self.llm)
 
         unverified = [c for c in claims if c["status"] == "unsupported"]
         if unverified:

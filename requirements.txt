@@ -18,3 +18,4 @@ requests>=2.31
 streamlit>=1.68
 python-dotenv>=1.0
 pandas>=2.2
+pypdf>=5.0                # fallback PDF reader when PyMuPDF's DLL is blocked
