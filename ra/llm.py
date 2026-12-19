@@ -22,7 +22,9 @@ from .config import SETTINGS, Settings
 
 # Which Groq model each role tries first (index into SETTINGS.groq_models).
 # Verification and drafting get the strongest model; short tasks get the small one.
-GROQ_ROLE_PRIMARY = {"search": 1, "read": 0, "verify": 0, "write": 1, "baseline": 1, "judge": 0}
+# The judge starts on the third model (Qwen), a different family from the GPT-OSS models that
+# write the answers, to reduce the bias of a model grading its own output.
+GROQ_ROLE_PRIMARY = {"search": 1, "read": 0, "verify": 0, "write": 1, "baseline": 1, "judge": 2}
 
 
 class Cache(Protocol):
@@ -53,16 +55,36 @@ def _groq_reasoning(model: str) -> dict:
     return {}
 
 
+def _is_daily_limit(e: Exception) -> bool:
+    s = str(e).lower()
+    return "per day" in s or "(rpd)" in s or "(tpd)" in s
+
+
+def _retry_after(e: Exception) -> float:
+    """Groq says e.g. 'Please try again in 1m2.5s' or 'in 7.3s'."""
+    m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", str(e))
+    if not m:
+        return 10.0
+    return int(m.group(1) or 0) * 60 + float(m.group(2)) + 1
+
+
 def _is_rate_limit(e: Exception) -> bool:
+    """Rate limits and temporary network/server failures: worth waiting and retrying."""
     s = f"{type(e).__name__} {e}".lower()
-    return any(k in s for k in ("ratelimit", "rate limit", "resourceexhausted", "resource_exhausted", "429", "quota"))
+    return any(k in s for k in ("ratelimit", "rate limit", "resourceexhausted", "resource_exhausted", "429", "quota",
+                                "timeout", "timed out", "connecterror", "connection", "503", "502", "500 ",
+                                "internalservererror", "serviceunavailable", "overloaded"))
 
 
 class LLMClient:
-    def __init__(self, profile: str | None = None, settings: Settings = SETTINGS, cache: Cache | None = None):
+    def __init__(self, profile: str | None = None, settings: Settings = SETTINGS, cache: Cache | None = None,
+                 patient: bool = False):
         self.settings = settings
         self.profile = profile or settings.profile
         self.cache = cache
+        self.patient = patient            # wait out per-minute limits instead of failing (evaluation)
+        self.exhausted: set[str] = set()  # models whose daily quota is used up
+        self.last_model = ""
         self.calls = 0
         self.input_tokens = 0
         self.output_tokens = 0
@@ -105,35 +127,54 @@ class LLMClient:
             msg = AIMessage(content=hit["content"], tool_calls=hit.get("tool_calls", []),
                             usage_metadata=hit.get("usage") or None)
             self._record(msg)
+            self.last_model = hit.get("model", "")
             return msg
 
         last_err: Exception | None = None
-        # dev: one model, retry with backoff on rate limits. demo: fall through the model list.
-        attempts = [(n, m, a) for a in range(3) for n, m in self._order(role)] if self.profile == "dev" \
-            else [(n, m, 0) for n, m in self._order(role)]
-        for name, model, attempt in attempts:
-            self._pace(attempt)
-            try:
-                runnable = model.bind_tools(tools) if tools else model
-                msg: AIMessage = runnable.invoke(messages)
-            except Exception as e:  # noqa: BLE001 - provider SDKs raise many types
-                if _is_rate_limit(e):
-                    last_err = e
+        # Rounds: try every available model once per round. Between rounds, a patient client
+        # (the evaluation) waits out per-minute limits; the app gives up after one round.
+        rounds = 30 if self.patient else (3 if self.profile == "dev" else 1)
+        for rnd in range(rounds):
+            wait = 0.0
+            for name, model in self._order(role):
+                if name in self.exhausted:
                     continue
-                raise
-            self._record(msg)
-            if self.cache:
-                meta = getattr(msg, "usage_metadata", None) or {}
-                usage = {k: int(meta.get(k, 0) or 0) for k in ("input_tokens", "output_tokens", "total_tokens")}
-                self.cache.put(key, {"content": text_of(msg), "usage": usage, "tool_calls": [
-                    {"name": t["name"], "args": t["args"], "id": t.get("id") or f"call_{i}"}
-                    for i, t in enumerate(msg.tool_calls or [])]})
-            return msg
+                self._pace(rnd)
+                try:
+                    runnable = model.bind_tools(tools) if tools else model
+                    msg: AIMessage = runnable.invoke(messages)
+                except Exception as e:  # noqa: BLE001 - provider SDKs raise many types
+                    if not _is_rate_limit(e):
+                        raise
+                    last_err = e
+                    if _is_daily_limit(e):
+                        self.exhausted.add(name)
+                    else:
+                        wait = max(wait, _retry_after(e))
+                    continue
+                self._record(msg)
+                self.last_model = name
+                self._store(key, msg)
+                return msg
+            if len(self.exhausted) == len(self._models):
+                raise RuntimeError(f"The daily free {self.name} quota is used up for every model. "
+                                   "It resets within 24 hours.") from last_err
+            if rnd < rounds - 1 and (self.patient or self.profile == "dev"):
+                time.sleep(min(max(wait, 5.0), 60.0))
         raise RuntimeError(f"All {self.name} models are rate-limited right now. Try again in a minute.") from last_err
+
+    def _store(self, key: str, msg: AIMessage) -> None:
+        if not self.cache:
+            return
+        meta = getattr(msg, "usage_metadata", None) or {}
+        usage = {k: int(meta.get(k, 0) or 0) for k in ("input_tokens", "output_tokens", "total_tokens")}
+        self.cache.put(key, {"content": text_of(msg), "usage": usage, "model": self.last_model, "tool_calls": [
+            {"name": t["name"], "args": t["args"], "id": t.get("id") or f"call_{i}"}
+            for i, t in enumerate(msg.tool_calls or [])]})
 
     def _pace(self, attempt: int) -> None:
         if self.profile == "dev":
-            wait = self.settings.gemini_min_interval * (1 + 4 * attempt) - (time.time() - self._last_call)
+            wait = self.settings.gemini_min_interval * (1 + 4 * min(attempt, 2)) - (time.time() - self._last_call)
             if wait > 0:
                 time.sleep(wait)
         self._last_call = time.time()

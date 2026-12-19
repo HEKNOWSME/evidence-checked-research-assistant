@@ -1,6 +1,6 @@
 """Turn evaluation results into a summary table and charts.
 
-    python -m eval.metrics [--profile dev]
+    python -m eval.metrics [--profile demo|dev]
 
 Writes eval/results/<profile>/summary.csv, summary.md, charts/*.png and human_check.csv
 (a sample of judged claims to label by hand; fill the `my_label` column with 1 or 0 and rerun to
@@ -189,7 +189,7 @@ def human_check(judged: list[dict], path, n: int = 30) -> float | None:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--profile", default="dev")
+    ap.add_argument("--profile", default="demo")
     args = ap.parse_args()
     d = ROOT / "eval" / "results" / args.profile
     runs, judged = load_jsonl(d / "runs.jsonl"), load_jsonl(d / "judged.jsonl")

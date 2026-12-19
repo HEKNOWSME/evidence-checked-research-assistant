@@ -24,12 +24,14 @@ A SQLite file keeps past answers, downloaded papers and embeddings, so repeated 
 
 | Profile | Provider | Used for |
 |---|---|---|
-| `dev` | Google Gemini (free key) | My own development and the evaluation runs |
+| `dev` | Google Gemini (free key) | Optional, for private development only |
 | `demo` | Groq (free key) | The shared app that other people open |
 
 Google's Gemini API terms say only paid services may be used when an app is made available to
 users in the EEA, Switzerland or the UK. Poland is in the EEA, so the public demo runs on Groq.
-Using Gemini privately for development and evaluation is not covered by that sentence.
+Using Gemini privately for development is not covered by that sentence. In the end Google refused the
+free tier for my project ("billing required"), so the evaluation runs on Groq too. Gemini support
+stays in the code: one setting switches it on.
 
 Groq's free limits are small (about 100 requests a day and 8K tokens a minute per model), so the
 demo rotates across three models, keeps prompts short with compression, and limits each visitor to
@@ -72,13 +74,12 @@ python -m ra "How does QLoRA reduce memory use compared with LoRA?" --save examp
 ```bash
 python -m eval.run_eval --limit 3          # quick check first
 python -m eval.run_eval                    # all 30 questions, 6 systems (resumable, cached)
-python -m eval.run_eval --profile demo --systems full --limit 10   # Groq consistency check
 python -m eval.metrics                     # tables + charts in eval/results/dev/
 python -m docs.build_report --author "Your Name"   # docs/out/Report.docx
 python -m docs.build_slides --author "Your Name"   # docs/out/Slides.pptx
 ```
 
-The full evaluation needs several hundred Gemini calls. If the free daily limit stops it, run the
+The full evaluation needs several hundred Groq calls. If the free daily limit stops it, run the
 same command the next day and it continues where it stopped. `docs/DEFENCE_GUIDE.md` explains the
 code step by step.
 

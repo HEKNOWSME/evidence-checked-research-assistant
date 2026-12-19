@@ -14,13 +14,24 @@ NAMES = {"baseline": "Baseline (1 prompt)", "full": "Full system", "no_verifier"
 
 
 class Results:
-    def __init__(self, profile: str = "dev"):
+    def __init__(self, profile: str | None = None):
+        # The main run is on Groq ("demo"); use Gemini ("dev") results only if they exist.
+        profile = profile or ("dev" if (RESULTS / "dev" / "summary.csv").exists() else "demo")
+        self.profile = profile
         self.dir = RESULTS / profile
         path = self.dir / "summary.csv"
         self.summary = pd.read_csv(path) if path.exists() else None
         self.charts = {p.stem: p for p in (self.dir / "charts").glob("*.png")} if self.ready else {}
         groq = RESULTS / "demo" / "summary.csv"
-        self.groq = pd.read_csv(groq) if groq.exists() else None
+        self.groq = pd.read_csv(groq) if profile == "dev" and groq.exists() else None
+        judged = self.dir / "judged.jsonl"
+        self.judge_models: dict[str, int] = {}
+        if judged.exists():
+            import json
+            for line in judged.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    m = json.loads(line).get("judge_model") or "unknown"
+                    self.judge_models[m] = self.judge_models.get(m, 0) + 1
         agr = self.dir / "agreement.txt"
         self.agreement = float(agr.read_text()) if agr.exists() else None
 
@@ -97,6 +108,11 @@ class Results:
             out.append(f"The retry loop was triggered on {rr:.0%} of questions.")
         if self.agreement is not None:
             out.append(f"On a hand-checked sample, the LLM judge agreed with my own labels {self.agreement:.0%} of the time.")
+        if self.judge_models:
+            total = sum(self.judge_models.values())
+            qwen = sum(n for m, n in self.judge_models.items() if "qwen" in m)
+            out.append(f"{qwen} of {total} judgements ({qwen / total:.0%}) were made by Qwen, a different model "
+                       f"family from the answer writer; the rest fell back to another model when Qwen was rate-limited.")
         if self.groq is not None:
             g = self.groq[self.groq.system == "full"]
             if not g.empty and not pd.isna(g.iloc[0].supported_claim_rate):

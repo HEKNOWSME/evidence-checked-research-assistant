@@ -58,7 +58,7 @@ def picture(s, path, top=Inches(1.5), max_w=Inches(12.2), max_h=Inches(5.6)):
 
 
 def build(author: str) -> None:
-    res = Results("dev")
+    res = Results()
     OUT.mkdir(parents=True, exist_ok=True)
     diagram = ROOT / "docs" / "pipeline.png"
     pipeline(diagram)
@@ -108,7 +108,8 @@ def build(author: str) -> None:
 
     slide(prs, "Zero cost: Gemini and Groq, each where it is allowed", [
         "Gemini terms: only paid services may be offered to users in the EEA. Poland is in the EEA",
-        "So: Gemini (free) for my own development and evaluation; Groq (free) for the public demo",
+        "Plan: Gemini privately, Groq for the public demo. Then Google refused the free tier for my project",
+        "One setting moved everything to Groq the same day; the evaluated system is the demo system",
         "Groq free limits are tight (about 100 requests/day, 8K tokens/min per model)",
         f"Model rotation, compression, {SETTINGS.session_cap} questions per visitor, memory, saved runs as fallback",
         "Docker image: runs the same on Windows, Mac and Linux",

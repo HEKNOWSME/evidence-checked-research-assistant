@@ -39,8 +39,9 @@ Run `python -m ra "How does QLoRA reduce memory use compared with LoRA?"` and fo
 - **Why LangGraph and not Google ADK?** LangGraph works with any provider; I needed both Gemini and
   Groq. ADK is built around Gemini.
 - **Why Gemini and Groq both?** Gemini's terms say only paid services can be offered to users in the
-  EEA. Poland is in the EEA. So Gemini is for my own development and evaluation; the public demo uses
-  Groq. One setting switches between them (`LLM_PROFILE`).
+  EEA. Poland is in the EEA. So the plan was Gemini privately and Groq for the public demo. Then Google
+  refused the free tier for my project ("billing required"), and I moved the evaluation to Groq with
+  one setting (`LLM_PROFILE`). Good story for the defence: the provider abstraction paid off the same day.
 - **Why BM25 plus embeddings?** BM25 finds exact terms like "NF4". Embeddings find paraphrases.
   Together they miss less. The dense-only and BM25-only ablations measure this.
 - **Why compression?** Groq allows about 8,000 tokens a minute per model. Without compression the
@@ -54,9 +55,10 @@ Run `python -m ra "How does QLoRA reduce memory use compared with LoRA?"` and fo
 I don't fully trust it, which is why there is a code check on the quoted evidence, and why the
 evaluation uses a separate judge plus a sample I labelled by hand. I report the agreement.
 
-**"Isn't the judge biased if it's the same model family?"**
-Possibly. It tends to like answers that look like its own. That's why I hand-checked a sample and
-report the agreement rate. With more budget I would use a different model as the judge.
+**"Isn't the judge biased toward its own answers?"**
+That's why the judge runs on Qwen, a different model family from the GPT-OSS models that write the
+answers. Each judged row also records which model actually judged it, in case Qwen was busy and a
+fallback model was used. On top of that I hand-checked a sample and report the agreement rate.
 
 **"What does the system do with a false premise?"**
 Show a trap question in the app, for example "Why does QLoRA need eight GPUs to finetune a 65B model?"
@@ -77,7 +79,7 @@ replays full recorded runs at no cost.
 
 **"What would you do with more time?"**
 GraphRAG over papers, methods and datasets; OpenAlex as a second source; a supervisor agent compared
-against this fixed pipeline; a different model as the judge.
+against this fixed pipeline; a stronger, paid model as the judge.
 
 ## 5. Demo script (about 4 minutes)
 

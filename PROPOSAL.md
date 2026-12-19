@@ -119,7 +119,7 @@ Runs can be saved and replayed in the app, so the demo still works if the free q
 |---|---|---|
 | Language | Python | Everything needed has wheels for Python 3.12 and 3.14 |
 | Orchestration | LangGraph | Works with any provider; the retry loop is just a conditional edge |
-| LLM for development and evaluation | Google Gemini, free key | Generous enough for a few hundred evaluation calls, used only by me |
+| LLM for development and evaluation | Google Gemini, free key (planned) | Used only by me. **Update:** Google refused the free tier for my project, so the evaluation runs on Groq |
 | LLM for the shared demo | Groq, free key | No conflict with the Gemini EEA clause (see 5.5) |
 | Papers | arXiv API | Free, no key, full text |
 | PDF text | PyMuPDF | Fast and reliable |
@@ -172,8 +172,9 @@ For many questions I also list the arXiv id of the paper that should be found, t
 | Dense only / BM25 only | One retrieval method instead of hybrid |
 | No compression | Full passages go to the Verifier and Writer |
 
-All of these run on Gemini. Then I rerun 10 questions on Groq to check that the public demo behaves
-like the system I evaluated.
+All of these run on Groq, the same provider as the public demo, so the evaluated system is exactly
+the one people use. The judge uses a different model family (Qwen) from the one writing the answers
+(GPT-OSS), so a model does not grade its own output.
 
 ### 6.3 Metrics
 

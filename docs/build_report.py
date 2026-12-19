@@ -63,7 +63,7 @@ def figure(doc, path, caption: str, width_cm: float = 16):
 
 
 def build(author: str) -> None:
-    res = Results("dev")
+    res = Results()
     OUT.mkdir(parents=True, exist_ok=True)
     diagram = ROOT / "docs" / "pipeline.png"
     pipeline(diagram)
@@ -167,10 +167,16 @@ def build(author: str) -> None:
               "model.")
     para(doc, "I combined two free model providers. Google's Gemini API terms say: \"You may use only Paid Services "
               "when making API Clients available to users in the European Economic Area, Switzerland, or the United "
-              "Kingdom.\" Poland is in the EEA, so I use Gemini only for my own development and evaluation runs, "
-              "and the public demo runs on Groq. Groq's free limits are small (about 100 requests a day and 8,000 "
-              "tokens a minute per model), so the app rotates across three models, keeps reasoning effort low, "
-              f"limits each visitor to {SETTINGS.session_cap} questions and answers repeats from memory.")
+              "Kingdom.\" Poland is in the EEA, so my plan was to use Gemini only privately, for development and "
+              "evaluation, and to run the public demo on Groq. When I started the evaluation, Google refused the "
+              "free tier for my project altogether (\"billing required\"). Because the provider sits behind one "
+              "setting, I moved the evaluation to Groq the same day. A side benefit is that the evaluated system is "
+              "exactly the one the public demo runs.")
+    para(doc, "Groq's free limits are small: about 100 requests a day and 8,000 tokens a minute per model. The "
+              "system rotates across three models (gpt-oss-120b, gpt-oss-20b and qwen3.8-27b), keeps reasoning "
+              "effort low, waits out per-minute limits during the evaluation, and caches every reply so a stopped "
+              f"run resumes for free. The app limits each visitor to {SETTINGS.session_cap} questions and answers "
+              "repeats from memory.")
 
     # ---------- 5 evaluation ----------
     doc.add_heading("5. Evaluation setup", 1)
@@ -210,8 +216,9 @@ def build(author: str) -> None:
     bullets(doc, [
         "The Verifier can only say whether a claim matches the retrieved text. It cannot tell whether the paper "
         "itself is right, and arXiv preprints are not always peer reviewed.",
-        "The judge is also a language model, from the same provider as the system, so it may be biased toward "
-        "answers that look like its own. The hand-checked sample is there to measure this.",
+        "The judge is also a language model. It runs on a different model family (Qwen) from the one writing "
+        "the answers (GPT-OSS) to reduce self-preference, but it can still be wrong; the hand-checked sample "
+        "measures how often.",
         "arXiv's search ranking is weak for short queries, so the right paper is sometimes never retrieved. "
         "Better query planning or a second source such as OpenAlex would help.",
         "Thirty questions is a small test set, so differences of a few percentage points should not be over-read.",

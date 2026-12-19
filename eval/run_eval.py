@@ -1,9 +1,9 @@
 """Run the evaluation. Resumable: finished (question, system) pairs are skipped, and LLM replies
 are cached in SQLite, so stopping and restarting costs nothing.
 
-    python -m eval.run_eval                       # all systems, all questions, Gemini
-    python -m eval.run_eval --limit 5             # quick check on 5 questions
-    python -m eval.run_eval --profile demo --systems full --limit 10   # Groq consistency check
+    python -m eval.run_eval                       # all systems, all questions, on Groq
+    python -m eval.run_eval --limit 3             # quick check on 3 questions
+    python -m eval.run_eval --profile dev         # on Gemini, if your Google project allows the free tier
     python -m eval.metrics                        # then build the tables and charts
 """
 from __future__ import annotations
@@ -70,7 +70,8 @@ def run_one(system: str, q: dict, llm, memory, embedder) -> dict:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("--profile", default="dev")
+    # Groq by default: the Gemini free tier was refused for this Google project (403, billing required).
+    ap.add_argument("--profile", default="demo")
     ap.add_argument("--systems", default=",".join(SYSTEMS))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-judge", action="store_true")
@@ -81,7 +82,7 @@ def main() -> None:
     runs_path, judged_path = out_dir / "runs.jsonl", out_dir / "judged.jsonl"
 
     memory = Memory()
-    llm = LLMClient(args.profile, cache=memory)
+    llm = LLMClient(args.profile, cache=memory, patient=True)
     embedder = FastEmbedder.shared()
     questions = load_jsonl(QUESTIONS)[: args.limit or None]
     systems = [s.strip() for s in args.systems.split(",") if s.strip() in SYSTEMS]
@@ -111,7 +112,7 @@ def main() -> None:
         except RuntimeError as e:
             print(f"Stopped while judging: {e}\nRun the same command again later to continue.")
             return
-        append_jsonl(judged_path, {"qid": row["qid"], "system": row["system"], **verdict})
+        append_jsonl(judged_path, {"qid": row["qid"], "system": row["system"], "judge_model": llm.last_model, **verdict})
         print(f"judged {row['system']:15s} {row['qid']}")
     print(f"Done. Results in {out_dir}. Next: python -m eval.metrics --profile {args.profile}")
 
