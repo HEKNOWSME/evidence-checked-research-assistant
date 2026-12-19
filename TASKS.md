@@ -1,0 +1,82 @@
+# Project tasks and status
+
+Deadline: **2 January 2027** (hand in report, slides, source code; give a live demo).
+Last updated: 19 December 2026.
+
+Tick a box when a task is done, and update "Where we left off" at the end of every session.
+
+## Where we left off
+
+- The full evaluation (30 questions x 6 systems, then judging) is running on Groq. It stops by
+  itself when the free daily quota runs out; run the same command again the next day and it
+  continues from where it stopped. Results go to `eval/results/demo/`. Not committed yet.
+- Everything else is committed and pushed (private repo: github.com/HEKNOWSME/evidence-checked-research-assistant).
+
+## Done
+
+- [x] Proposal (`PROPOSAL.md`)
+- [x] Four agents, LangGraph pipeline with retry loop, hybrid search, compression, SQLite memory
+- [x] Streamlit app with live agent trace, usage caps, saved examples, "How it works" tab
+- [x] Docker image (377 MB), tested on Linux inside the container
+- [x] Offline tests (21 passing)
+- [x] Evaluation harness, 30 questions, LLM judge (Qwen), metrics and charts
+- [x] Report (Word) and slides (PowerPoint) generators, defence guide
+- [x] First saved demo run (QLoRA vs LoRA)
+- [x] Gemini free tier refused for this Google project (403, billing required): evaluation moved to Groq
+
+## To do
+
+### 1. Finish the evaluation (19 to 21 Dec)
+- [ ] Let the full run finish. If it stopped on the daily quota, run again:
+      `.venv\Scripts\python -m eval.run_eval`
+- [ ] Build tables and charts: `.venv\Scripts\python -m eval.metrics`
+- [ ] **You:** open `eval/results/demo/human_check.csv`, write 1 (supported) or 0 (not) in the
+      `my_label` column for each claim, save, then run `python -m eval.metrics` again to get the
+      judge agreement number
+- [ ] Look at the numbers together and check they make sense (any surprises, any bugs?)
+- [ ] Commit `eval/results/`
+
+### 2. Demo material (21 to 22 Dec)
+- [ ] Record 3 more saved runs for the Saved examples tab, for example:
+      a trap question that triggers a retry, a comparison question, a question answered from memory.
+      `python -m ra "question" --profile demo --save examples/saved_runs/name.json`
+- [ ] Screenshot of the live trace in the app, saved as `docs/screenshot_trace.png` (goes on slide 6)
+
+### 3. Put the demo online (22 to 23 Dec)
+- [ ] **You decide:** make the GitHub repo public, or keep it private
+      (Streamlit Community Cloud can deploy private repos once you connect GitHub)
+- [ ] Deploy on Streamlit Community Cloud. Secrets to set there: `GROQ_API_KEY`, `LLM_PROFILE = "demo"`
+- [ ] Test the public link: ask a question, check the 5-question cap and the saved examples
+- [ ] Put the demo link in `README.md`, the report and the last slide
+- [ ] **Recommended:** create a fresh Groq key (the current one was pasted into a tracked file once,
+      never committed) and use the new one for the deployment
+
+### 4. Your review (any time before 28 Dec)
+- [ ] Check the expected arXiv ids in `eval/questions.jsonl`
+- [ ] Read `docs/DEFENCE_GUIDE.md` with the code open
+- [ ] Add your name: pass `--author "Your Name"` when building the documents, and fill the
+      Author line in `PROPOSAL.md`
+
+### 5. Report and slides (28 to 31 Dec)
+- [ ] `python -m docs.build_report --author "Your Name"` and `python -m docs.build_slides --author "Your Name"`
+      (output in `docs/out/`)
+- [ ] Read both, adjust wording to your own voice, write the discussion section in your own words
+- [ ] Check every slide visually (no text running off the slide)
+
+### 6. Rehearse (1 to 2 Jan)
+- [ ] Run the 4-minute demo script from `docs/DEFENCE_GUIDE.md` twice
+- [ ] Backup plan if the network or quota fails: the Saved examples tab
+- [ ] Hand in
+
+### Optional, only if time is left
+- [ ] GraphRAG over papers, methods and datasets
+- [ ] OpenAlex as a second paper source
+
+## Things to remember
+
+- API keys live only in `.env` (ignored by git). Never put them in `.env.example`.
+- Groq free limits: about 100 requests a day and 8K tokens a minute per model; the evaluation
+  uses the same quota as the demo, so don't run big evaluations on demo day.
+- Streamlit Community Cloud storage is temporary: the memory database resets when the app restarts.
+  That's fine; the saved runs are in the repo.
+- Commit messages: no Co-Authored-By line. Writing: no long dashes, keep it sounding like you.
