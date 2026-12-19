@@ -33,6 +33,13 @@ Tick a box when a task is done, and update "Where we left off" at the end of eve
 - [ ] **You:** open `eval/results/demo/human_check.csv`, write 1 (supported) or 0 (not) in the
       `my_label` column for each claim, save, then run `python -m eval.metrics` again to get the
       judge agreement number
+- [ ] **If a working Google key is added to `.env`:** add Gemini as a second, independent judge
+      (another provider, so the strongest answer to "the judge is biased"). Answers stay on Groq.
+      1. `python -m ra.check_models --test` (a real call; listing models is not enough, it worked
+         even when the free tier was refused)
+      2. `python -m eval.run_eval --judge-profile dev --judge-only` (writes `judged_dev.jsonl`)
+      3. `python -m eval.metrics` (adds the Gemini columns and judge agreement to the summary,
+         and the report picks them up automatically)
 - [ ] Look at the numbers together and check they make sense (any surprises, any bugs?)
 - [ ] Commit `eval/results/`
 

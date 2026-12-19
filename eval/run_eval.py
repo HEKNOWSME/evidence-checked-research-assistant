@@ -3,7 +3,7 @@ are cached in SQLite, so stopping and restarting costs nothing.
 
     python -m eval.run_eval                       # all systems, all questions, on Groq
     python -m eval.run_eval --limit 3             # quick check on 3 questions
-    python -m eval.run_eval --profile dev         # on Gemini, if your Google project allows the free tier
+    python -m eval.run_eval --judge-profile dev --judge-only   # second judge on Gemini (other provider)
     python -m eval.metrics                        # then build the tables and charts
 """
 from __future__ import annotations
@@ -75,20 +75,27 @@ def main() -> None:
     ap.add_argument("--systems", default=",".join(SYSTEMS))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--no-judge", action="store_true")
+    # A judge from another provider (e.g. --judge-profile dev for Gemini) grades the same answers into
+    # its own file, so the two judges can be compared.
+    ap.add_argument("--judge-profile", default=None, help="provider for the judge (default: same as --profile)")
+    ap.add_argument("--judge-only", action="store_true", help="skip new runs, only judge what exists")
     args = ap.parse_args()
 
     out_dir = ROOT / "eval" / "results" / args.profile
     out_dir.mkdir(parents=True, exist_ok=True)
-    runs_path, judged_path = out_dir / "runs.jsonl", out_dir / "judged.jsonl"
+    judge_profile = args.judge_profile or args.profile
+    runs_path = out_dir / "runs.jsonl"
+    judged_path = out_dir / ("judged.jsonl" if judge_profile == args.profile else f"judged_{judge_profile}.jsonl")
 
     memory = Memory()
     llm = LLMClient(args.profile, cache=memory, patient=True)
+    judge_llm = llm if judge_profile == args.profile else LLMClient(judge_profile, cache=memory, patient=True)
     embedder = FastEmbedder.shared()
     questions = load_jsonl(QUESTIONS)[: args.limit or None]
     systems = [s.strip() for s in args.systems.split(",") if s.strip() in SYSTEMS]
 
     done = {(r["qid"], r["system"]) for r in load_jsonl(runs_path)}
-    for system in systems:
+    for system in ([] if args.judge_only else systems):
         for q in questions:
             if (q["id"], system) in done:
                 continue
@@ -108,11 +115,11 @@ def main() -> None:
         if (row["qid"], row["system"]) in judged or row["system"] not in systems:
             continue
         try:
-            verdict = judge(llm, row)
+            verdict = judge(judge_llm, row)
         except RuntimeError as e:
             print(f"Stopped while judging: {e}\nRun the same command again later to continue.")
             return
-        append_jsonl(judged_path, {"qid": row["qid"], "system": row["system"], "judge_model": llm.last_model, **verdict})
+        append_jsonl(judged_path, {"qid": row["qid"], "system": row["system"], "judge_model": judge_llm.last_model, **verdict})
         print(f"judged {row['system']:15s} {row['qid']}")
     print(f"Done. Results in {out_dir}. Next: python -m eval.metrics --profile {args.profile}")
 

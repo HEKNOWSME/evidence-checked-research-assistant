@@ -199,6 +199,23 @@ def main() -> None:
     df = build_frame(runs, judged)
     df.to_csv(d / "per_question.csv", index=False)
     summary = summarise(df)
+
+    # Second judge from another provider (written by run_eval --judge-profile dev), if present.
+    second = load_jsonl(d / "judged_dev.jsonl")
+    if second:
+        df2 = build_frame(runs, second)
+        s2 = summarise(df2)[["system", "supported_claim_rate", "trap_handling"]]
+        summary = summary.merge(s2.rename(columns={"supported_claim_rate": "supported_claim_rate_gemini",
+                                                   "trap_handling": "trap_handling_gemini"}), on="system", how="left")
+        both = df.merge(df2[["qid", "system", "supported_rate", "flags_uncertainty"]], on=["qid", "system"],
+                        suffixes=("", "_g")).dropna(subset=["supported_rate", "supported_rate_g"])
+        if len(both):
+            gap = (both["supported_rate"] - both["supported_rate_g"]).abs().mean()
+            flags = (both["flags_uncertainty"] == both["flags_uncertainty_g"]).mean()
+            (d / "judge_agreement.txt").write_text(f"{len(both)} {gap:.3f} {flags:.3f}", encoding="utf-8")
+            print(f"Judges compared on {len(both)} answers: mean gap in supported rate {gap:.1%}, "
+                  f"same uncertainty verdict {flags:.0%}.")
+
     summary.to_csv(d / "summary.csv", index=False)
     (d / "summary.md").write_text(summary.to_markdown(index=False, floatfmt=".3f"), encoding="utf-8")
     agreement = human_check(judged, d / "human_check.csv") if judged else None

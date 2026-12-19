@@ -113,6 +113,17 @@ class Results:
             qwen = sum(n for m, n in self.judge_models.items() if "qwen" in m)
             out.append(f"{qwen} of {total} judgements ({qwen / total:.0%}) were made by Qwen, a different model "
                        f"family from the answer writer; the rest fell back to another model when Qwen was rate-limited.")
+        ja = self.dir / "judge_agreement.txt"
+        if ja.exists():
+            n, gap, flags = ja.read_text().split()
+            out.append(f"A second judge from another provider (Gemini) graded the same {n} answers. The two judges' "
+                       f"supported-claim rates differed by {float(gap):.0%} on average per answer, and they gave the "
+                       f"same verdict on whether the answer flagged uncertainty {float(flags):.0%} of the time.")
+            g = self.get("full", "supported_claim_rate_gemini") if "supported_claim_rate_gemini" in self.summary else None
+            b = self.get("baseline", "supported_claim_rate_gemini") if "supported_claim_rate_gemini" in self.summary else None
+            if g is not None and b is not None:
+                out.append(f"With the Gemini judge, the full system scored {g:.0%} supported claims against {b:.0%} "
+                           f"for the baseline.")
         if self.groq is not None:
             g = self.groq[self.groq.system == "full"]
             if not g.empty and not pd.isna(g.iloc[0].supported_claim_rate):
