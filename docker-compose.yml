@@ -1,0 +1,14 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"
+    env_file: .env
+    volumes:
+      # keep the SQLite memory and cached papers between restarts
+      - ra-data:/app/data
+    environment:
+      - LLM_PROFILE=${LLM_PROFILE:-demo}
+
+volumes:
+  ra-data:

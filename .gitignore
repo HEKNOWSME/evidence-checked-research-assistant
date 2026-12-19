@@ -1,0 +1,19 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# local data: cached papers, embeddings, model files, SQLite memory
+data/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+
+# generated documents (rebuilt from scripts)
+docs/out/
