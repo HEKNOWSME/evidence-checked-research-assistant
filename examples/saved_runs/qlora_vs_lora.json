@@ -1,0 +1,350 @@
+{
+  "question": "How does QLoRA reduce memory use compared with LoRA?",
+  "provider": "Groq",
+  "seconds": 24.9,
+  "trace": [
+    [
+      "memory",
+      {
+        "from_memory": false
+      }
+    ],
+    [
+      "search",
+      {
+        "queries": [
+          "QLoRA memory usage LoRA"
+        ],
+        "papers": [
+          {
+            "id": "2305.14314",
+            "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+            "authors": [
+              "Tim Dettmers",
+              "Artidoro Pagnoni",
+              "Ari Holtzman",
+              "Luke Zettlemoyer"
+            ],
+            "published": "2023-05-23",
+            "summary": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). Our best model family, which we name Guanaco, outperforms all previous openly released models on the Vicuna benchmark, reaching 99.3% of the performance level of ChatGPT while only requiring 24 hours of finetuning on a single GPU. QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes. We use QLoRA to finetune more than 1,000 models, providing a detailed analysis of instruction following and chatbot performance across 8 instruction datasets, multiple model types (LLaMA, T5), and model scales that would be infeasible to run with regular finetuning (e.g. 33B and 65B parameter models). Our results show that QLoRA finetuning on a small high-quality dataset leads to state-of-the-art results, even when using smaller models than the previous SoTA. We provide a detailed analysis of chatbot performance based on both human and GPT-4 evaluations showing that GPT-4 evaluations are a cheap and reasonable alternative to human evaluation. Furthermore, we find that current chatbot benchmarks are not trustworthy to accurately evaluate the performance levels of chatbots. A lemon-picked analysis demonstrates where Guanaco fails compared to ChatGPT. We release all of our models and code, including CUDA kernels for 4-bit training.",
+            "pdf_url": "https://arxiv.org/pdf/2305.14314v1"
+          },
+          {
+            "id": "2512.17983",
+            "title": "Parameter-Efficient Fine-Tuning for HAR: Integrating LoRA and QLoRA into Transformer Models",
+            "authors": [
+              "Irina Seregina",
+              "Philippe Lalanda",
+              "German Vega"
+            ],
+            "published": "2025-12-19",
+            "summary": "Human Activity Recognition is a foundational task in pervasive computing. While recent advances in self-supervised learning and transformer-based architectures have significantly improved HAR performance, adapting large pretrained models to new domains remains a practical challenge due to limited computational resources on target devices. This papers investigates parameter-efficient fine-tuning techniques, specifically Low-Rank Adaptation (LoRA) and Quantized LoRA, as scalable alternatives to full model fine-tuning for HAR. We propose an adaptation framework built upon a Masked Autoencoder backbone and evaluate its performance under a Leave-One-Dataset-Out validation protocol across five open HAR datasets. Our experiments demonstrate that both LoRA and QLoRA can match the recognition performance of full fine-tuning while significantly reducing the number of trainable parameters, memory usage, and training time. Further analyses reveal that LoRA maintains robust performance even under limited supervision and that the adapter rank provides a controllable trade-off between accuracy and efficiency. QLoRA extends these benefits by reducing the memory footprint of frozen weights through quantization, with minimal impact on classification quality.",
+            "pdf_url": "https://arxiv.org/pdf/2512.17983v1"
+          },
+          {
+            "id": "2609.33927",
+            "title": "Optimizing the Phi-2 Small Language Model for Real-time Chatbot Applications Using Parameter-Efficient Fine-Tuning (PEFT) with QLoRA Quantization",
+            "authors": [
+              "PhanTan Khanh Nguyen",
+              "Ashfaq Ali Shafin",
+              "Khandaker Mamun Ahmed"
+            ],
+            "published": "2026-09-27",
+            "summary": "This study explores the optimization of the Phi-2 Small Language Models (SLMs) for real-time chatbot applications through Parameter-Efficient Fine-Tuning (PEFT) and Quantized Low-Rank Adaptation (QLoRA). QLoRA specifically refers to the integration of PEFT with LoRA alongside a 4-bit quantization process, aimed at enhancing computational efficiency. These models, initially designed for high performance with minimal computational overhead, are further refined to address the constraints of mobile and edge computing environments. By integrating PEFT with QLoRA, the research aims to reduce memory usage significantly while maintaining, or potentially improving, the accuracy of model responses in real-time interactions. The effectiveness of these techniques was evaluated using the ROUGE metric system, which showed notable improvements in the summarization tasks performed by the models. This approach not only confirms the feasibility of using SLMs in resource-restricted environments but also opens up new avenues for deploying advanced AI-driven applications in real-time settings. The study's findings have significant implications for the development of efficient, scalable, and accessible AI technologies, paving the way for broader adoption in various industries.",
+            "pdf_url": "https://arxiv.org/pdf/2609.33927v1"
+          },
+          {
+            "id": "2510.05003",
+            "title": "Resource-Efficient Fine-Tuning of LLaMA-3.2-3B for Medical Chain-of-Thought Reasoning",
+            "authors": [
+              "Imran Mansha"
+            ],
+            "published": "2025-10-06",
+            "summary": "Large Language Models (LLMs) such as GPT-4 and LLaMA have demonstrated remarkable reasoning abilities but require significant computational resources for fine-tuning. This paper presents a resource-efficient fine-tuning approach for LLaMA-3.2-3B to enhance medical chain-of-thought reasoning while operating under constrained GPU and memory settings. Using parameter-efficient tuning techniques such as LoRA and QLoRA, we adapt the base model on publicly available medical reasoning datasets. The model achieves improved reasoning coherence and factual accuracy while reducing memory usage by up to 60% compared to standard full fine-tuning. Experimental evaluation demonstrates that lightweight adaptations can retain strong reasoning capability in medical question-answering tasks. This work highlights practical strategies for deploying LLMs in low-resource research environments and provides insights into balancing efficiency and domain specialization for medical AI systems.",
+            "pdf_url": "https://arxiv.org/pdf/2510.05003v1"
+          }
+        ],
+        "feedback": "",
+        "usage": [
+          {
+            "node": "search",
+            "calls": 1,
+            "input_tokens": 248,
+            "output_tokens": 47
+          }
+        ]
+      }
+    ],
+    [
+      "read",
+      {
+        "passages": [
+          {
+            "paper_id": "2305.14314",
+            "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+            "text": "We present QLoRA, an efficient finetuning approach that reduces memory usage enough to finetune a 65B parameter model on a single 48GB GPU while preserving full 16-bit finetuning task performance. QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters~(LoRA). QLoRA introduces a number of innovations to save memory without sacrificing performance: (a) 4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights (b) double quantization to reduce the average memory footprint by quantizing the quantization constants, and (c) paged optimziers to manage memory spikes.",
+            "score": 0.03279,
+            "bm25_rank": 1,
+            "dense_rank": 1,
+            "pid": "P1"
+          },
+          {
+            "paper_id": "2512.17983",
+            "title": "Parameter-Efficient Fine-Tuning for HAR: Integrating LoRA and QLoRA into Transformer Models",
+            "text": "This papers investigates parameter-efficient fine-tuning techniques, specifically Low-Rank Adaptation (LoRA) and Quantized LoRA, as scalable alternatives to full model fine-tuning for HAR. Our experiments demonstrate that both LoRA and QLoRA can match the recognition performance of full fine-tuning while significantly reducing the number of trainable parameters, memory usage, and training time. QLoRA extends these benefits by reducing the memory footprint of frozen weights through quantization, with minimal impact on classification quality.",
+            "score": 0.03226,
+            "bm25_rank": 2,
+            "dense_rank": 2,
+            "pid": "P2"
+          },
+          {
+            "paper_id": "2609.33927",
+            "title": "Optimizing the Phi-2 Small Language Model for Real-time Chatbot Applications Using Parameter-Efficient Fine-Tuning (PEFT) with QLoRA Quantization",
+            "text": "This study explores the optimization of the Phi-2 Small Language Models (SLMs) for real-time chatbot applications through Parameter-Efficient Fine-Tuning (PEFT) and Quantized Low-Rank Adaptation (QLoRA). QLoRA specifically refers to the integration of PEFT with LoRA alongside a 4-bit quantization process, aimed at enhancing computational efficiency. By integrating PEFT with QLoRA, the research aims to reduce memory usage significantly while maintaining, or potentially improving, the accuracy of model responses in real-time interactions.",
+            "score": 0.03175,
+            "bm25_rank": 3,
+            "dense_rank": 3,
+            "pid": "P3"
+          },
+          {
+            "paper_id": "2510.05003",
+            "title": "Resource-Efficient Fine-Tuning of LLaMA-3.2-3B for Medical Chain-of-Thought Reasoning",
+            "text": "This paper presents a resource-efficient fine-tuning approach for LLaMA-3.2-3B to enhance medical chain-of-thought reasoning while operating under constrained GPU and memory settings. Using parameter-efficient tuning techniques such as LoRA and QLoRA, we adapt the base model on publicly available medical reasoning datasets. Experimental evaluation demonstrates that lightweight adaptations can retain strong reasoning capability in medical question-answering tasks.",
+            "score": 0.03125,
+            "bm25_rank": 4,
+            "dense_rank": 4,
+            "pid": "P4"
+          }
+        ],
+        "context_stats": {
+          "tokens_before": 1342,
+          "tokens_after": 557,
+          "ratio": 0.415,
+          "passages_in": 4,
+          "passages_out": 4,
+          "chunks_total": 4
+        },
+        "claims": [
+          {
+            "id": "C1",
+            "text": "QLoRA reduces memory usage enough to fine‑tune a 65B‑parameter model on a single 48 GB GPU, whereas standard LoRA does not achieve this level of reduction.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C2",
+            "text": "QLoRA back‑propagates gradients through a frozen 4‑bit quantized pretrained model, while LoRA operates on full‑precision frozen weights.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C3",
+            "text": "QLoRA introduces 4‑bit NormalFloat (NF4) quantization, which is information‑theoretically optimal for normally distributed weights, lowering memory compared with LoRA’s full‑precision storage.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C4",
+            "text": "QLoRA applies double quantization to quantization constants, further decreasing the average memory footprint beyond LoRA’s single‑precision constants.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C5",
+            "text": "QLoRA uses paged optimizers to manage memory spikes, a technique not required by standard LoRA.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C6",
+            "text": "QLoRA reduces the memory footprint of frozen weights through quantization, whereas LoRA leaves frozen weights unquantized.",
+            "passage_ids": [
+              "P2"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C7",
+            "text": "Both LoRA and QLoRA match full‑model fine‑tuning performance, but QLoRA achieves additional memory savings beyond LoRA.",
+            "passage_ids": [
+              "P2"
+            ],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          },
+          {
+            "id": "C8",
+            "text": "The passages do not provide quantitative comparison of memory usage between LoRA and QLoRA beyond the qualitative statements above.",
+            "passage_ids": [],
+            "status": "unchecked",
+            "evidence": "",
+            "reason": ""
+          }
+        ],
+        "usage": [
+          {
+            "node": "read",
+            "calls": 1,
+            "input_tokens": 803,
+            "output_tokens": 426
+          }
+        ]
+      }
+    ],
+    [
+      "verify",
+      {
+        "claims": [
+          {
+            "id": "C1",
+            "text": "QLoRA reduces memory usage enough to fine‑tune a 65B‑parameter model on a single 48 GB GPU, whereas standard LoRA does not achieve this level of reduction.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "unsupported",
+            "evidence": "",
+            "reason": "Passage P1 mentions QLoRA's memory reduction but does not compare it to standard LoRA's capability."
+          },
+          {
+            "id": "C2",
+            "text": "QLoRA back‑propagates gradients through a frozen 4‑bit quantized pretrained model, while LoRA operates on full‑precision frozen weights.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "weak",
+            "evidence": "QLoRA backpropagates gradients through a frozen, 4-bit quantized pretrained language model into Low Rank Adapters (LoRA).",
+            "reason": "P1 confirms QLoRA uses a 4-bit quantized frozen model, but does not state that standard LoRA uses full‑precision frozen weights."
+          },
+          {
+            "id": "C3",
+            "text": "QLoRA introduces 4‑bit NormalFloat (NF4) quantization, which is information‑theoretically optimal for normally distributed weights, lowering memory compared with LoRA’s full‑precision storage.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "supported",
+            "evidence": "4-bit NormalFloat (NF4), a new data type that is information theoretically optimal for normally distributed weights",
+            "reason": "P1 explicitly describes NF4 as information‑theoretically optimal, implying lower memory compared with full‑precision storage used by LoRA."
+          },
+          {
+            "id": "C4",
+            "text": "QLoRA applies double quantization to quantization constants, further decreasing the average memory footprint beyond LoRA’s single‑precision constants.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "supported",
+            "evidence": "double quantization to reduce the average memory footprint by quantizing the quantization constants",
+            "reason": "P1 states double quantization reduces memory footprint, supporting the claim."
+          },
+          {
+            "id": "C5",
+            "text": "QLoRA uses paged optimizers to manage memory spikes, a technique not required by standard LoRA.",
+            "passage_ids": [
+              "P1"
+            ],
+            "status": "supported",
+            "evidence": "paged optimziers to manage memory spikes",
+            "reason": "P1 lists paged optimizers as a memory‑saving innovation not required by standard LoRA."
+          },
+          {
+            "id": "C6",
+            "text": "QLoRA reduces the memory footprint of frozen weights through quantization, whereas LoRA leaves frozen weights unquantized.",
+            "passage_ids": [
+              "P2"
+            ],
+            "status": "supported",
+            "evidence": "QLoRA extends these benefits by reducing the memory footprint of frozen weights through quantization, with minimal impact on classification quality.",
+            "reason": "P2 directly contrasts QLoRA’s quantized frozen weights with LoRA’s unquantized frozen weights."
+          },
+          {
+            "id": "C7",
+            "text": "Both LoRA and QLoRA match full‑model fine‑tuning performance, but QLoRA achieves additional memory savings beyond LoRA.",
+            "passage_ids": [
+              "P2"
+            ],
+            "status": "supported",
+            "evidence": "both LoRA and QLoRA can match the recognition performance of full fine-tuning while significantly reducing the number of trainable parameters, memory usage, and training time.",
+            "reason": "P2 indicates both achieve similar performance and that QLoRA adds further memory savings."
+          },
+          {
+            "id": "C8",
+            "text": "The passages do not provide quantitative comparison of memory usage between LoRA and QLoRA beyond the qualitative statements above.",
+            "passage_ids": [],
+            "status": "unsupported",
+            "evidence": "",
+            "reason": "Cites no passage."
+          }
+        ],
+        "verification": {
+          "supported": 5,
+          "unsupported": 2,
+          "weak": 1,
+          "total": 8,
+          "share_unsupported": 0.25,
+          "retry": false
+        },
+        "feedback": "",
+        "usage": [
+          {
+            "node": "verify",
+            "calls": 1,
+            "input_tokens": 822,
+            "output_tokens": 910
+          }
+        ]
+      }
+    ],
+    [
+      "write",
+      {
+        "report": "**QLoRA reduces memory usage compared with LoRA mainly through quantization and memory‑management techniques.**  \nQLoRA quantizes the frozen pretrained weights to 4‑bit NormalFloat (NF4), which is information‑theoretically optimal for normally distributed weights, thereby cutting the memory needed to store these weights compared with LoRA’s full‑precision (32‑bit) storage [1][2]. In addition, QLoRA applies a second level of quantization to the quantization constants themselves, further shrinking the average memory footprint beyond LoRA’s single‑precision constants [1].  \n\nTo handle the temporary memory spikes that arise during training, QLoRA employs paged optimizers, a strategy not required by standard LoRA, which keeps peak memory usage lower during back‑propagation [1]. Finally, QLoRA back‑propagates gradients through the frozen 4‑bit quantized model, whereas LoRA operates on full‑precision frozen weights, contributing to the overall reduction in memory demand [1].  \n\nThese combined optimizations allow QLoRA to match full‑model fine‑tuning performance while achieving additional memory savings over LoRA.\n\n**Could not be verified** (left out of the answer):\n- QLoRA reduces memory usage enough to fine‑tune a 65B‑parameter model on a single 48 GB GPU, whereas standard LoRA does not achieve this level of reduction.\n- The passages do not provide quantitative comparison of memory usage between LoRA and QLoRA beyond the qualitative statements above.",
+        "references": [
+          {
+            "n": 1,
+            "id": "2305.14314",
+            "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+            "published": "2023-05-23",
+            "url": "https://arxiv.org/abs/2305.14314"
+          },
+          {
+            "n": 2,
+            "id": "2512.17983",
+            "title": "Parameter-Efficient Fine-Tuning for HAR: Integrating LoRA and QLoRA into Transformer Models",
+            "published": "2025-12-19",
+            "url": "https://arxiv.org/abs/2512.17983"
+          }
+        ],
+        "usage": [
+          {
+            "node": "write",
+            "calls": 1,
+            "input_tokens": 448,
+            "output_tokens": 258
+          }
+        ]
+      }
+    ]
+  ]
+}

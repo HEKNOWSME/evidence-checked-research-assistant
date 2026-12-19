@@ -5,4 +5,6 @@ data
 .idea
 .pytest_cache
 __pycache__
+tests
+eval/results
 docs/out

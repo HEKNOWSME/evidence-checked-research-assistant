@@ -57,7 +57,7 @@ Open http://localhost:8501. The image already contains the embedding model.
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Mac/Linux: source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt   # or requirements.txt for just the app
 streamlit run app.py
 ```
 
